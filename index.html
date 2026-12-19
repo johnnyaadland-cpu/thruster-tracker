@@ -1,1 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Thruster Tracker</title>
+<meta name="claude:search" content="Thruster tracker for cleaning systems on a fish farm net-cleaning boat. Shows which thruster number (XX-XX) sits in each slot of each system (FNC, Stealth, Manta), keeps a spares list, and logs every swap with date, system, slot and fault reason. Pick a boat from the fleet list to see its thrusters; shared between the boat crews and the office. An all-boats overview shows fitted, empty, spare and removed thrusters per boat and finds a thruster number anywhere in the fleet.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#14212b;--mute:#5d6b77;--line:#d5dce2;--acc:#0b6e99;--accink:#fff;--ok:#1d7a46;--warn:#b4501a;--empty:#eef1f4;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181e;--card:#18232b;--ink:#e6edf2;--mute:#92a1ad;--line:#2b3a45;--acc:#4cb4de;--accink:#06222e;--ok:#5bc487;--warn:#f0985f;--empty:#1f2c35;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10181e;--card:#18232b;--ink:#e6edf2;--mute:#92a1ad;--line:#2b3a45;--acc:#4cb4de;--accink:#06222e;--ok:#5bc487;--warn:#f0985f;--empty:#1f2c35;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:14px 16px 0;max-width:760px;margin:0 auto}
+h1{font-size:20px;margin:0 0 10px}
+nav{display:flex;gap:6px}
+nav button{flex:1;padding:10px 6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-weight:600}
+nav button.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+main{max-width:760px;margin:0 auto;padding:12px 16px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.card h2{font-size:17px;margin:0 0 2px}
+.sub{color:var(--mute);font-size:13px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.slot{padding:10px 6px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;text-align:center}
+.slot small{display:block;color:var(--mute);font-size:12px}
+.slot b{font-size:20px;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.slot.empty{background:var(--empty)}
+.slot.empty b{color:var(--warn);font-size:15px}
+button.pri{background:var(--acc);color:var(--accink);border:0;border-radius:10px;padding:12px 16px;font:inherit;font-weight:700}
+button.pri:disabled{opacity:.4}
+button.sec{background:transparent;color:var(--acc);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit}
+button.del{color:var(--warn)}
+input,select{font:inherit;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+.row{display:flex;gap:8px;align-items:center}
+.list .item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.list .item:first-child{border-top:0}
+.num{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.mute{color:var(--mute);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.chip{padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit}
+.chip.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.brow{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:0;border-top:1px solid var(--line);padding:12px 0;font:inherit}
+.brow:first-child{border-top:0}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:5}
+#ov.show{display:flex}
+#md{background:var(--card);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+#md h3{margin:0 0 4px;font-size:18px}
+#md label{display:block;font-weight:600;margin-top:8px}
+#msg{background:var(--warn);color:#fff;padding:10px 14px;border-radius:10px;margin:10px 0;display:none}
+</style>
+</head>
+<body>
+<header><h1>Thruster Tracker</h1><select id="boatSel" aria-label="Boat" style="margin-bottom:10px"></select>
+<nav><button data-t="systems">Systems</button><button data-t="spares">Spares</button><button data-t="history">History</button></nav></header>
+<main><div id="msg"></div><div id="app">Loading…</div></main>
+<div id="ov"><div id="md"></div></div>
+<script>
+const TYPES={FNC:{label:'FNC (Sperre)',n:6},Stealth:{label:'Stealth (Kystdesign/Ocein)',n:7},Manta:{label:'Manta (Mainstay)',n:7}};
+const REASONS=['Worn out','Noisy / vibration','Low thrust','Electrical fault','Water ingress','Damaged','Preventive / service','Unknown'];
+const BOATS=['Fosna','Fosna Alpha','Fosna Amon','Fosna Aqua','Fosna Bris','Fosna Goliat','Fosnakallen','Fosna Master','Fosna Orion','Fosna Viking','Fosna Gyro','Fosna Gyme','Fosna Gard','Fosna Garm','Fosna Frigg','Fosna Balder','Fosna Brand','Fosna Fenris','Fosna Loke','Fosna Malin','Fosna Nordkapp','Fosna Safir','Fosna Vestkapp','Fosna Aurora','Fosna Gregar','Fosna Midgard','Fosna Laks','Fosna Lys'].sort((a,b)=>a.localeCompare(b,'nb'));
+const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+let db,boat='',units=[],th=[],swaps=[],tab='systems',q='',got={u:0,t:0,s:0};
+const P=p=>'boats/'+boat+'/'+p;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtNo=v=>{const d=v.replace(/\D/g,'').slice(0,4);return d.length>2?d.slice(0,2)+'-'+d.slice(2):d};
+const okNo=v=>/^\d\d-\d\d$/.test(v);
+const dt=iso=>{try{return new Date(iso).toLocaleDateString('nb-NO',{day:'2-digit',month:'2-digit',year:'numeric'})}catch(e){return ''}};
+const spares=()=>th.filter(t=>t.status==='spare').sort((a,b)=>a.id.localeCompare(b.id));
+const inSlot=(u,s)=>th.find(t=>t.status==='installed'&&t.unit===u&&t.slot===s);
+function toast(m){const e=$('#msg');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',5000)}
+async function safe(fn){try{await fn();return true}catch(e){toast(e&&e.code==='not_granted'||/permission|not_writer|denied/i.test(String(e&&e.message))?'You only have read access, so this change was not saved.':'Could not save: '+(e&&e.message||e));return false}}
+function openMd(html){$('#md').innerHTML=html;$('#ov').classList.add('show')}
+function closeMd(){$('#ov').classList.remove('show')}
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeMd()});
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
+
+function render(){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+  const a=$('#app');
+  if(!(got.u&&got.t&&got.s)){return}
+  if(tab==='systems')a.innerHTML=viewSystems();
+  else if(tab==='spares')a.innerHTML=viewSpares();
+  else a.innerHTML=viewHistory();
+  wire();
+}
+function viewSystems(){
+  let h='';
+  if(!units.length)h+='<div class="card"><h2>No systems yet</h2><div class="sub">Add each cleaner you have onboard, e.g. FNC 1 and FNC 2.</div></div>';
+  for(const u of units){
+    h+=`<div class='card'><div class='row' style='justify-content:space-between'><h2>${esc(u.name)}</h2><button class='sec' data-edit='${esc(u.id)}'>Edit</button></div><div class='sub'>S/N ${u.serial?esc(u.serial):`<span style='color:var(--warn)'>missing</span>`} · ${esc(TYPES[u.type]?.label||u.type)} · ${u.slots} thrusters</div><div class='grid'>`;
+    for(let s=1;s<=u.slots;s++){const t=inSlot(u.id,s);
+      h+=`<button class="slot ${t?'':'empty'}" data-u="${esc(u.id)}" data-s="${s}"><small>Slot ${s}</small><b>${t?esc(t.id):'Empty'}</b></button>`}
+    h+='</div></div>';
+  }
+  if(units.length>=2)return h+`<div class='mute'>Maximum of two systems per boat.</div>`;
+  if(units.length===1&&units[0].only)return h+`<div class='mute' style='margin-bottom:8px'>This boat has one system.</div><button class='sec' id='addU'>Add a second system</button>`;
+  return h+`<div class='row'><button class='sec' id='addU'>+ Add ${units.length?'second ':''}system</button>${units.length===1?`<button class='sec' id='oneU'>Only one system</button>`:''}</div>`;
+}
+function viewSpares(){
+  const sp=spares();
+  let h=`<div class="card"><h2>Add spare</h2><div class="sub">New thruster number, format XX-XX</div><div class="row"><input id="newNo" inputmode="numeric" placeholder="00-00" maxlength="5" autocomplete="off"><button class="pri" id="addNo">Add</button></div></div>`;
+  h+=`<div class="card"><h2>Spares onboard (${sp.length})</h2><div class="list">`;
+  h+=sp.length?sp.map(t=>`<div class="item"><span class="num">${esc(t.id)}</span><button class="sec del" data-del="${esc(t.id)}">Remove</button></div>`).join(''):'<div class="mute">No spares registered.</div>';
+  return h+'</div></div>';
+}
+function viewHistory(){
+  const rem=th.filter(t=>t.status==='removed').sort((a,b)=>(b.removedAt||'').localeCompare(a.removedAt||''));
+  const f=q.trim();
+  const sw=swaps.filter(s=>!f||(s.oldNo||'').includes(f)||(s.newNo||'').includes(f)).sort((a,b)=>b.date.localeCompare(a.date));
+  let h=`<input id="srch" placeholder="Search thruster number" value="${esc(q)}" inputmode="numeric" style="margin-bottom:12px">`;
+  h+=`<div class="card"><h2>Removed thrusters (${rem.length})</h2><div class="list">`;
+  h+=rem.length?rem.filter(t=>!f||t.id.includes(f)).map(t=>`<div class="item"><div><span class="num">${esc(t.id)}</span><div class="mute">${dt(t.removedAt)} · ${esc(t.fromName||'')} slot ${esc(t.fromSlot||'')}<br>${esc(t.reason||'')}${t.note?' – '+esc(t.note):''}</div></div><button class="sec" data-back="${esc(t.id)}">Back to spares</button></div>`).join(''):'<div class="mute">Nothing removed yet.</div>';
+  h+=`</div></div><div class="card"><h2>Swap log</h2><div class="list">`;
+  h+=sw.length?sw.map(s=>`<div class="item"><div><b>${esc(s.unitName)}</b> · slot ${esc(s.slot)}<div class="mute">${dt(s.date)}</div></div><div style="text-align:right">${s.oldNo?`<span class="num">${esc(s.oldNo)}</span> → `:'Installed '}<span class="num">${esc(s.newNo)}</span>${s.reason?`<div class="mute">${esc(s.reason)}</div>`:''}</div></div>`).join(''):'<div class="mute">No swaps logged.</div>';
+  return h+'</div></div>';
+}
+function wire(){
+  document.querySelectorAll('.slot').forEach(b=>b.onclick=()=>swapDlg(b.dataset.u,+b.dataset.s));
+  const au=$('#addU');if(au)au.onclick=addUnitDlg;
+  const ou=$('#oneU');if(ou)ou.onclick=()=>safe(()=>db.doc(P('units/'+units[0].id)).update({only:true}));
+  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editUnitDlg(b.dataset.edit));
+  const ni=$('#newNo');if(ni){ni.oninput=()=>ni.value=fmtNo(ni.value);ni.onkeydown=e=>{if(e.key==='Enter')addSpare()};$('#addNo').onclick=addSpare}
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('Remove spare '+b.dataset.del+'?'))safe(()=>db.doc(P('thrusters/'+b.dataset.del)).delete())});
+  document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>safe(()=>db.doc(P('thrusters/'+b.dataset.back)).update({status:'spare',unit:null,slot:null})));
+  const s=$('#srch');if(s)s.oninput=()=>{q=fmtNo(s.value);const p=s.selectionStart;render();const n=$('#srch');n.focus();n.setSelectionRange(99,99)};
+}
+async function addSpare(){
+  const v=$('#newNo').value;if(!okNo(v)){toast('Use the format XX-XX, e.g. 12-34');return}
+  const ex=th.find(t=>t.id===v);if(ex){toast(v+' already exists ('+ex.status+')');return}
+  await safe(()=>db.doc(P('thrusters/'+v)).set({status:'spare',addedAt:new Date().toISOString(),unit:null,slot:null}));
+}
+function addUnitDlg(){
+  openMd(`<h3>Add system</h3><label>Type</label><select id="uType">${Object.keys(TYPES).map(k=>`<option value="${k}">${esc(TYPES[k].label)} – ${TYPES[k].n} thrusters</option>`).join('')}</select><label>Name / position</label><input id="uName" placeholder="e.g. FNC 1 or Port"><label>System number / serial number</label><input id="uSer" placeholder="e.g. 12345" autocomplete="off"><div class="row" style="margin-top:14px"><button class="sec" id="x">Cancel</button><button class="pri" id="ok" style="flex:1">Add</button></div>`);
+  $('#uType').onchange=()=>{const n=$('#uName');if(!n.dataset.t){}};
+  $('#x').onclick=closeMd;
+  $('#ok').onclick=async()=>{const type=$('#uType').value,name=$('#uName').value.trim();if(!name){toast('Give the system a name');return}if(!$('#uSer').value.trim()){toast('Enter the system number / serial number');return}{toast('Maximum of two systems per boat');return}
+    if(await safe(async()=>{await db.collection(P('units')).add({name,serial:$('#uSer').value.trim(),type,slots:TYPES[type].n,order:Date.now()});if(units[0]&&units[0].only)await db.doc(P('units/'+units[0].id)).update({only:false})}))closeMd()};
+}
+function editUnitDlg(id){
+  const u=units.find(x=>x.id===id);if(!u)return;
+  openMd(`<h3>Edit system</h3><label>Name / position</label><input id='eName' value='${esc(u.name)}'><label>System number / serial number</label><input id='eSer' value='${esc(u.serial||'')}' autocomplete='off'><div class='row' style='margin-top:14px'><button class='sec' id='x'>Cancel</button><button class='pri' id='ok' style='flex:1'>Save</button></div>`);
+  $('#x').onclick=closeMd;
+  $('#ok').onclick=async()=>{const name=$('#eName').value.trim(),serial=$('#eSer').value.trim();if(!name){toast('Give the system a name');return}
+    if(await safe(()=>db.doc(P('units/'+id)).update({name,serial})))closeMd()};
+}
+function swapDlg(uid,slot){
+  const u=units.find(x=>x.id===uid),old=inSlot(uid,slot),sp=spares();
+  let pick=null,reason=null;
+  openMd(`<h3>${esc(u.name)} · slot ${slot}</h3><div class="mute">${old?'Currently fitted: <b class="num">'+esc(old.id)+'</b>':'Slot is empty'}</div>
+  <label>Fit spare</label><div class="chips" id="spc">${sp.length?sp.map(t=>`<button class="chip" data-n="${esc(t.id)}">${esc(t.id)}</button>`).join(''):'<span class="mute">No spares registered. Add one under Spares first.</span>'}</div>
+  ${old?`<label>Why is ${esc(old.id)} coming off?</label><div class="chips" id="rc">${REASONS.map(r=>`<button class="chip" data-r="${esc(r)}">${esc(r)}</button>`).join('')}</div><label>Note (optional)</label><input id="note" placeholder="Anything worth remembering">`:''}
+  <div class="row" style="margin-top:14px"><button class="sec" id="x">Cancel</button><button class="pri" id="ok" style="flex:1" disabled>${old?'Swap thruster':'Install thruster'}</button></div>`);
+  const chk=()=>$('#ok').disabled=!(pick&&(!old||reason));
+  document.querySelectorAll('#spc .chip').forEach(c=>c.onclick=()=>{pick=c.dataset.n;document.querySelectorAll('#spc .chip').forEach(x=>x.classList.toggle('on',x===c));chk()});
+  document.querySelectorAll('#rc .chip').forEach(c=>c.onclick=()=>{reason=c.dataset.r;document.querySelectorAll('#rc .chip').forEach(x=>x.classList.toggle('on',x===c));chk()});
+  $('#x').onclick=closeMd;
+  $('#ok').onclick=async()=>{
+    $('#ok').disabled=true;const now=new Date().toISOString(),note=old?$('#note').value.trim():'';
+    const done=await safe(async()=>{
+      await db.doc(P('thrusters/'+pick)).update({status:'installed',unit:uid,slot,installedAt:now});
+      if(old)await db.doc(P('thrusters/'+old.id)).update({status:'removed',unit:null,slot:null,removedAt:now,fromName:u.name,fromSlot:slot,reason,note});
+      await db.collection(P('swaps')).add({date:now,unitId:uid,unitName:u.name,slot,oldNo:old?old.id:null,newNo:pick,reason:old?reason:null,note});
+    });
+    if(done)closeMd();else $('#ok').disabled=false;
+  };
+}
+let ov=null,ovQ='',ovT='',ovTok=0;
+async function loadOverview(){
+  const my=++ovTok;$('#app').textContent='Loading fleet…';
+  try{
+    const rows=[],ds=s=>s.docs.map(d=>({id:d.id,...d.data()}));
+    for(let i=0;i<BOATS.length;i+=7){
+      const part=await Promise.all(BOATS.slice(i,i+7).map(async n=>{
+        const b='boats/'+slug(n)+'/';
+        const [u,t,s]=await Promise.all(['units','thrusters','swaps'].map(c=>db.collection(b+c).get()));
+        return {name:n,id:slug(n),units:ds(u),th:ds(t),swaps:ds(s)};
+      }));
+      rows.push(...part);
+    }
+    if(my!==ovTok)return;
+    ov={rows,at:new Date()};renderOv();
+  }catch(e){if(my===ovTok)$('#app').textContent='Could not load the fleet: '+(e&&e.message||e)}
+}
+function renderOv(){
+  if(!ov)return;
+  const f=ovQ,all=ov.rows.map(r=>{
+    const slots=r.units.reduce((a,u)=>a+(u.slots||0),0),fit=r.th.filter(t=>t.status==='installed').length;
+    return {...r,slots,fit,emp:Math.max(slots-fit,0),sp:r.th.filter(t=>t.status==='spare').sort((a,b)=>a.id.localeCompare(b.id)),rem:r.th.filter(t=>t.status==='removed').length,last:r.swaps.reduce((m,s)=>s.date>m?s.date:m,'')};
+  });
+  const data=ovT?all.filter(r=>r.units.some(u=>u.type===ovT)):all;
+  const cnt=t=>all.filter(r=>r.units.some(u=>u.type===t)).length;
+  const sum=k=>data.reduce((a,r)=>a+(typeof r[k]==='number'?r[k]:r[k].length),0);
+  let h=`<div class='row' style='margin-bottom:12px'><input id='ovq' placeholder='Find thruster number in fleet' inputmode='numeric' value='${esc(f)}'><button class='sec' id='ovr'>Refresh</button></div>`;
+  h+=`<div class='chips'>`+[['','All boats'],...Object.keys(TYPES).map(k=>[k,k])].map(([k,l])=>`<button class='chip ${ovT===k?'on':''}' data-ft='${k}'>${l}${k?' ('+cnt(k)+')':''}</button>`).join('')+`</div>`;
+  if(f.length>=2){
+    const hits=[];
+    data.forEach(r=>r.th.filter(t=>t.id.includes(f)).forEach(t=>{
+      const u=r.units.find(x=>x.id===t.unit);
+      const where=t.status==='installed'?(u?esc(u.name):'')+' slot '+esc(t.slot):t.status==='spare'?'In spares':'Removed '+dt(t.removedAt)+(t.reason?' – '+esc(t.reason):'');
+      hits.push(`<div class='item'><div><span class='num'>${esc(t.id)}</span><div class='mute'>${esc(r.name)} · ${where}</div></div><button class='sec' data-open='${esc(r.id)}'>Open</button></div>`);
+    }));
+    h+=`<div class='card'><h2>Search results (${hits.length})</h2><div class='list'>${hits.join('')||`<div class='mute'>Not found on any boat.</div>`}</div></div>`;
+  }
+  h+=`<div class='card'><h2>${ovT?esc(ovT)+' boats':'Fleet'} total</h2><div class='sub'>${sum('fit')} fitted · ${sum('emp')} empty slots · ${sum('sp')} spares · ${sum('rem')} removed · updated ${ov.at.toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}</div></div>`;
+  h+=`<div class='card'><h2>Boats</h2><div class='list'>`+data.map(r=>`<button class='brow' data-open='${esc(r.id)}'><b>${esc(r.name)}</b>${r.units.length?`<div class='mute'>${r.units.map(u=>esc(u.name)+' · S/N '+(u.serial?esc(u.serial):'?')).join(' | ')}</div>`:''}<div class='mute'>${r.units.length?`${r.units.length} system${r.units.length>1?'s':''} · ${r.fit}/${r.slots} fitted${r.emp?` · <span style='color:var(--warn)'>${r.emp} empty</span>`:''} · ${r.sp.length} spare${r.sp.length===1?'':'s'} · ${r.rem} removed${r.last?' · last swap '+dt(r.last):''}`:'No data yet'}</div></button>`).join('')+`</div></div>`;
+  const wsp=data.filter(r=>r.sp.length);
+  h+=`<div class='card'><h2>Spares by boat</h2><div class='list'>`+(wsp.length?wsp.map(r=>`<div class='item'><b>${esc(r.name)}</b><span class='num' style='font-size:15px;text-align:right'>${r.sp.map(t=>esc(t.id)).join(', ')}</span></div>`).join(''):`<div class='mute'>No spares registered on any boat.</div>`)+`</div></div>`;
+  $('#app').innerHTML=h;
+  $('#ovr').onclick=loadOverview;
+  document.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{ovT=b.dataset.ft;renderOv()});
+  const qi=$('#ovq');qi.oninput=()=>{ovQ=fmtNo(qi.value);renderOv();const n=$('#ovq');n.focus();n.setSelectionRange(99,99)};
+  document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{$('#boatSel').value=b.dataset.open;pickBoat(b.dataset.open)});
+}
+let unsubs=[],timer=null;
+function pickBoat(id){
+  unsubs.forEach(f=>f());unsubs=[];clearTimeout(timer);
+  boat=id;got={u:0,t:0,s:0};units=[];th=[];swaps=[];q='';ovTok++;
+  document.querySelector('nav').style.display=id==='__all'?'none':'';
+  try{localStorage.setItem('boat',id)}catch(e){}
+  if(id==='__all'){loadOverview();return}
+  if(!id){$('#app').innerHTML='<div class="card"><h2>Choose a boat</h2><div class="sub">Pick a boat above to see or update its thrusters.</div></div>';return}
+  $('#app').textContent='Loading…';
+  timer=setTimeout(()=>{if(!(got.u&&got.t&&got.s))$('#app').textContent='Cannot reach the data yet. Check the connection; it will load when it is back.'},10000);
+  const sub=(path,key,fn)=>db.collection(P(path)).onSnapshot(s=>{fn(s.docs.map(d=>({id:d.id,...d.data()})));got[key]=1;if(got.u&&got.t&&got.s)clearTimeout(timer);render()},e=>{$('#app').textContent='Could not load data: '+(e&&e.message||e)});
+  unsubs.push(sub('units','u',a=>units=a.sort((x,y)=>(x.order||0)-(y.order||0))));
+  unsubs.push(sub('thrusters','t',a=>th=a));
+  unsubs.push(sub('swaps','s',a=>swaps=a));
+}
+(async()=>{
+  db=await claude.use('db');
+  if(!db){$('#app').textContent='Shared storage is not available. Open this page while signed in to Claude.';return}
+  const sel=$('#boatSel');
+  sel.add(new Option('Choose boat…',''));
+  sel.add(new Option('All boats – overview','__all'));
+  BOATS.forEach(n=>sel.add(new Option(n,slug(n))));
+  sel.onchange=()=>pickBoat(sel.value);
+  let saved='';try{saved=localStorage.getItem('boat')||''}catch(e){}
+  if(saved!=='__all'&&!BOATS.some(n=>slug(n)===saved))saved='';
+  sel.value=saved;pickBoat(saved);
+})();
+</script>
+</body>
+</html>
 
