@@ -54,7 +54,9 @@ input,select{font:inherit;padding:11px;border:1px solid var(--line);border-radiu
 <nav><button data-t="systems">Systems</button><button data-t="spares">Spares</button><button data-t="history">History</button></nav></header>
 <main><div id="msg"></div><div id="app">Loading…</div></main>
 <div id="ov"><div id="md"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
+const SUPABASE_URL='https://dmixkyrrafaisbhdufnv.supabase.co',SUPABASE_KEY='sb_publishable_ukgIY23bIgYMKdCgPCYFHw_REy_7rjG';
 const TYPES={FNC:{label:'FNC (Sperre)',n:6},Stealth:{label:'Stealth (Kystdesign/Ocein)',n:7},Manta:{label:'Manta (Mainstay)',n:7}};
 const REASONS=['Worn out','Noisy / vibration','Low thrust','Electrical fault','Water ingress','Damaged','Preventive / service','Unknown'];
 const BOATS=['Fosna','Fosna Alpha','Fosna Amon','Fosna Aqua','Fosna Bris','Fosna Goliat','Fosnakallen','Fosna Master','Fosna Orion','Fosna Viking','Fosna Gyro','Fosna Gyme','Fosna Gard','Fosna Garm','Fosna Frigg','Fosna Balder','Fosna Brand','Fosna Fenris','Fosna Loke','Fosna Malin','Fosna Nordkapp','Fosna Safir','Fosna Vestkapp','Fosna Aurora','Fosna Gregar','Fosna Midgard','Fosna Laks','Fosna Lys'].sort((a,b)=>a.localeCompare(b,'nb'));
@@ -69,7 +71,7 @@ const dt=iso=>{try{return new Date(iso).toLocaleDateString('nb-NO',{day:'2-digit
 const spares=()=>th.filter(t=>t.status==='spare').sort((a,b)=>a.id.localeCompare(b.id));
 const inSlot=(u,s)=>th.find(t=>t.status==='installed'&&t.unit===u&&t.slot===s);
 function toast(m){const e=$('#msg');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',5000)}
-async function safe(fn){try{await fn();return true}catch(e){toast(e&&e.code==='not_granted'||/permission|not_writer|denied/i.test(String(e&&e.message))?'You only have read access, so this change was not saved.':'Could not save: '+(e&&e.message||e));return false}}
+async function safe(fn){try{await fn();return true}catch(e){toast(e&&e.code==='not_granted'||/permission|not_writer|denied|row-level/i.test(String(e&&e.message))?'You only have read access, so this change was not saved.':'Could not save: '+(e&&e.message||e));return false}}
 function openMd(html){$('#md').innerHTML=html;$('#ov').classList.add('show')}
 function closeMd(){$('#ov').classList.remove('show')}
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeMd()});
@@ -135,11 +137,17 @@ function addUnitDlg(){
   $('#uType').onchange=()=>{const n=$('#uName');if(!n.dataset.t){}};
   $('#x').onclick=closeMd;
   $('#ok').onclick=async()=>{const type=$('#uType').value,name=$('#uName').value.trim();if(!name){toast('Give the system a name');return}if(!$('#uSer').value.trim()){toast('Enter the system number / serial number');return}{toast('Maximum of two systems per boat');return}
-    if(await safe(async()=>{await db.collection(P('units')).add({name,serial:$('#uSer').value.trim(),type,slots:TYPES[type].n,order:Date.now()});if(units[0]&&units[0].only)await db.doc(P('units/'+units[0].id)).update({only:false})}))closeMd()};
+    $('#ok').disabled=true;
+    if(await safe(async()=>{await db.collection(P('units')).add({name,serial:$('#uSer').value.trim(),type,slots:TYPES[type].n,order:Date.now()});if(units[0]&&units[0].only)await db.doc(P('units/'+units[0].id)).update({only:false})}))closeMd();else $('#ok').disabled=false};
 }
 function editUnitDlg(id){
   const u=units.find(x=>x.id===id);if(!u)return;
-  openMd(`<h3>Edit system</h3><label>Name / position</label><input id='eName' value='${esc(u.name)}'><label>System number / serial number</label><input id='eSer' value='${esc(u.serial||'')}' autocomplete='off'><div class='row' style='margin-top:14px'><button class='sec' id='x'>Cancel</button><button class='pri' id='ok' style='flex:1'>Save</button></div>`);
+  openMd(`<h3>Edit system</h3><label>Name / position</label><input id='eName' value='${esc(u.name)}'><label>System number / serial number</label><input id='eSer' value='${esc(u.serial||'')}' autocomplete='off'><div class='row' style='margin-top:14px'><button class='sec' id='x'>Cancel</button><button class='pri' id='ok' style='flex:1'>Save</button></div><button class='sec del' id='rm' style='margin-top:14px;width:100%'>Remove system</button>`);
+  $('#rm').onclick=async()=>{
+    const fit=th.filter(t=>t.status==='installed'&&t.unit===id);
+    if(!confirm('Remove '+u.name+'?'+(fit.length?' Its '+fit.length+' fitted thruster'+(fit.length>1?'s':'')+' will move to spares.':'')))return;
+    if(await safe(async()=>{for(const t of fit)await db.doc(P('thrusters/'+t.id)).update({status:'spare',unit:null,slot:null});await db.doc(P('units/'+id)).delete()}))closeMd();
+  };
   $('#x').onclick=closeMd;
   $('#ok').onclick=async()=>{const name=$('#eName').value.trim(),serial=$('#eSer').value.trim();if(!name){toast('Give the system a name');return}
     if(await safe(()=>db.doc(P('units/'+id)).update({name,serial})))closeMd()};
@@ -212,6 +220,28 @@ function renderOv(){
   const qi=$('#ovq');qi.oninput=()=>{ovQ=fmtNo(qi.value);renderOv();const n=$('#ovq');n.focus();n.setSelectionRange(99,99)};
   document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{$('#boatSel').value=b.dataset.open;pickBoat(b.dataset.open)});
 }
+function makeDb(sb){
+  const T='docs',row=r=>({id:r.id,data:()=>r.data}),chk=r=>{if(r.error)throw r.error};
+  const split=p=>{const i=p.lastIndexOf('/');return [p.slice(0,i),p.slice(i+1)]};
+  const doc=p=>{const [c,id]=split(p);return{
+    set:async d=>chk(await sb.from(T).upsert({collection:c,id,data:d})),
+    update:async d=>{const r=await sb.from(T).select('data').eq('collection',c).eq('id',id).maybeSingle();chk(r);chk(await sb.from(T).upsert({collection:c,id,data:{...(r.data?r.data.data:{}),...d}}))},
+    delete:async()=>chk(await sb.from(T).delete().eq('collection',c).eq('id',id))}};
+  const collection=c=>{
+    const get=async()=>{const r=await sb.from(T).select('id,data').eq('collection',c);chk(r);return{docs:r.data.map(row)}};
+    return{get,add:async d=>chk(await sb.from(T).insert({collection:c,id:crypto.randomUUID(),data:d})),
+      onSnapshot(cb,eb){const run=()=>get().then(cb,eb||console.error);run();
+        const ch=sb.channel('c'+Math.random().toString(36).slice(2)).on('postgres_changes',{event:'*',schema:'public',table:T,filter:'collection=eq.'+c},run).subscribe();
+        return()=>sb.removeChannel(ch)}};
+  };
+  return{doc,collection};
+}
+function loginUi(sb){
+  $('#boatSel').style.display='none';document.querySelector('nav').style.display='none';
+  $('#app').innerHTML=`<div class='card'><h2>Sign in</h2><div class='sub'>Use the account you were given.</div><div class='mute' style='margin-top:8px'>Email</div><input id='em' type='email' autocomplete='username'><div class='mute' style='margin-top:8px'>Password</div><input id='pw' type='password' autocomplete='current-password'><div style='margin-top:14px'><button class='pri' id='go'>Sign in</button></div></div>`;
+  const go=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});if(error)toast(error.message);else location.reload()};
+  $('#go').onclick=go;$('#pw').onkeydown=e=>{if(e.key==='Enter')go()};
+}
 let unsubs=[],timer=null;
 function pickBoat(id){
   unsubs.forEach(f=>f());unsubs=[];clearTimeout(timer);
@@ -222,14 +252,20 @@ function pickBoat(id){
   if(!id){$('#app').innerHTML='<div class="card"><h2>Choose a boat</h2><div class="sub">Pick a boat above to see or update its thrusters.</div></div>';return}
   $('#app').textContent='Loading…';
   timer=setTimeout(()=>{if(!(got.u&&got.t&&got.s))$('#app').textContent='Cannot reach the data yet. Check the connection; it will load when it is back.'},10000);
-  const sub=(path,key,fn)=>db.collection(P(path)).onSnapshot(s=>{fn(s.docs.map(d=>({id:d.id,...d.data()})));got[key]=1;if(got.u&&got.t&&got.s)clearTimeout(timer);render()},e=>{$('#app').textContent='Could not load data: '+(e&&e.message||e)});
+  const tok=ovTok;
+  const sub=(path,key,fn)=>db.collection(P(path)).onSnapshot(s=>{if(tok!==ovTok)return;fn(s.docs.map(d=>({id:d.id,...d.data()})));got[key]=1;if(got.u&&got.t&&got.s)clearTimeout(timer);render()},e=>{$('#app').textContent='Could not load data: '+(e&&e.message||e)});
   unsubs.push(sub('units','u',a=>units=a.sort((x,y)=>(x.order||0)-(y.order||0))));
   unsubs.push(sub('thrusters','t',a=>th=a));
   unsubs.push(sub('swaps','s',a=>swaps=a));
 }
 (async()=>{
-  db=await claude.use('db');
-  if(!db){$('#app').textContent='Shared storage is not available. Open this page while signed in to Claude.';return}
+  if(SUPABASE_URL.startsWith('PASTE')){$('#app').textContent='Set SUPABASE_URL and SUPABASE_KEY at the top of the script first.';return}
+  const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){loginUi(sb);return}
+  db=makeDb(sb);
+  const so=document.createElement('button');so.className='sec';so.textContent='Sign out';so.style.marginBottom='10px';
+  so.onclick=async()=>{await sb.auth.signOut();location.reload()};$('#boatSel').after(so);
   const sel=$('#boatSel');
   sel.add(new Option('Choose boat…',''));
   sel.add(new Option('All boats – overview','__all'));
@@ -242,4 +278,3 @@ function pickBoat(id){
 </script>
 </body>
 </html>
-
