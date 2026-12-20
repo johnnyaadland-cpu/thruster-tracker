@@ -56,7 +56,7 @@ input,select{font:inherit;padding:11px;border:1px solid var(--line);border-radiu
 <div id="ov"><div id="md"></div></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const SUPABASE_URL='https://dmixkyrrafaisbhdufnv.supabase.co',SUPABASE_KEY='sb_publishable_ukgIY23bIgYMKdCgPCYFHw_REy_7rjG';
+const SUPABASE_URL='PASTE_PROJECT_URL_HERE',SUPABASE_KEY='PASTE_ANON_KEY_HERE';
 const TYPES={FNC:{label:'FNC (Sperre)',n:6},Stealth:{label:'Stealth (Kystdesign/Ocein)',n:7},Manta:{label:'Manta (Mainstay)',n:7}};
 const REASONS=['Worn out','Noisy / vibration','Low thrust','Electrical fault','Water ingress','Damaged','Preventive / service','Unknown'];
 const BOATS=['Fosna','Fosna Alpha','Fosna Amon','Fosna Aqua','Fosna Bris','Fosna Goliat','Fosnakallen','Fosna Master','Fosna Orion','Fosna Viking','Fosna Gyro','Fosna Gyme','Fosna Gard','Fosna Garm','Fosna Frigg','Fosna Balder','Fosna Brand','Fosna Fenris','Fosna Loke','Fosna Malin','Fosna Nordkapp','Fosna Safir','Fosna Vestkapp','Fosna Aurora','Fosna Gregar','Fosna Midgard','Fosna Laks','Fosna Lys'].sort((a,b)=>a.localeCompare(b,'nb'));
@@ -136,7 +136,7 @@ function addUnitDlg(){
   openMd(`<h3>Add system</h3><label>Type</label><select id="uType">${Object.keys(TYPES).map(k=>`<option value="${k}">${esc(TYPES[k].label)} – ${TYPES[k].n} thrusters</option>`).join('')}</select><label>Name / position</label><input id="uName" placeholder="e.g. FNC 1 or Port"><label>System number / serial number</label><input id="uSer" placeholder="e.g. 12345" autocomplete="off"><div class="row" style="margin-top:14px"><button class="sec" id="x">Cancel</button><button class="pri" id="ok" style="flex:1">Add</button></div>`);
   $('#uType').onchange=()=>{const n=$('#uName');if(!n.dataset.t){}};
   $('#x').onclick=closeMd;
-  $('#ok').onclick=async()=>{const type=$('#uType').value,name=$('#uName').value.trim();if(!name){toast('Give the system a name');return}if(!$('#uSer').value.trim()){toast('Enter the system number / serial number');return}{toast('Maximum of two systems per boat');return}
+  $('#ok').onclick=async()=>{const type=$('#uType').value,name=$('#uName').value.trim();if(!name){toast('Give the system a name');return}if(!$('#uSer').value.trim()){toast('Enter the system number / serial number');return}if(units.length>=2){toast('Maximum of two systems per boat');return}
     $('#ok').disabled=true;
     if(await safe(async()=>{await db.collection(P('units')).add({name,serial:$('#uSer').value.trim(),type,slots:TYPES[type].n,order:Date.now()});if(units[0]&&units[0].only)await db.doc(P('units/'+units[0].id)).update({only:false})}))closeMd();else $('#ok').disabled=false};
 }
