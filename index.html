@@ -66,9 +66,9 @@ input,select{font:inherit;padding:11px;border:1px solid var(--line);border-radiu
 <nav><button data-t="systems">Systems</button><button data-t="spares">Spares</button><button data-t="history">History</button></nav></header>
 <main><div id="msg"></div><div id="app">Loading…</div></main>
 <div id="ov"><div id="md"></div></div>
+<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const SUPABASE_URL='https://dmixkyrrafaisbhdufnv.supabase.co',SUPABASE_KEY='sb_publishable_ukgIY23bIgYMKdCgPCYFHw_REy_7rjG';
 const TYPES={FNC:{label:'FNC (Sperre)',n:6},Stealth:{label:'Stealth (Kystdesign/Ocein)',n:7},Manta:{label:'Manta (Mainstay)',n:7}};
 const REASONS=['Worn out','Noisy / vibration','Low thrust','Electrical fault','Water ingress','Damaged','Preventive / service','Unknown'];
 const BOATS=['Fosna','Fosna Alpha','Fosna Amon','Fosna Aqua','Fosna Bris','Fosna Goliat','Fosnakallen','Fosna Master','Fosna Orion','Fosna Viking','Fosna Gyro','Fosna Gyme','Fosna Gard','Fosna Garm','Fosna Frigg','Fosna Balder','Fosna Brand','Fosna Fenris','Fosna Loke','Fosna Malin','Fosna Nordkapp','Fosna Safir','Fosna Vestkapp','Fosna Aurora','Fosna Gregar','Fosna Midgard','Fosna Laks','Fosna Lys'].sort((a,b)=>a.localeCompare(b,'nb'));
@@ -309,7 +309,7 @@ function pickBoat(id){
   unsubs.push(sub('swaps','s',a=>swaps=a));
 }
 (async()=>{
-  if(SUPABASE_URL.startsWith('PASTE')){$('#app').textContent='Set SUPABASE_URL and SUPABASE_KEY at the top of the script first.';return}
+  if(typeof SUPABASE_URL==='undefined'||typeof SUPABASE_KEY==='undefined'||SUPABASE_URL.startsWith('PASTE')){$('#app').textContent='Fill in config.js first (Supabase URL and key), and make sure it is in the same folder as index.html.';return}
   const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
   const {data:{session}}=await sb.auth.getSession();
   if(!session){loginUi(sb);return}
