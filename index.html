@@ -30,7 +30,7 @@ button.pri{background:var(--acc);color:var(--accink);border:0;border-radius:10px
 button.pri:disabled{opacity:.4}
 button.sec{background:transparent;color:var(--acc);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit}
 button.del{color:var(--warn)}
-input,select{font:inherit;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+input,select,textarea{font:inherit;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
 .row{display:flex;gap:8px;align-items:center}
 .list .item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .list .item:first-child{border-top:0}
@@ -53,6 +53,11 @@ input,select{font:inherit;padding:11px;border:1px solid var(--line);border-radiu
 .tt{fill:var(--mute);font:12px system-ui,sans-serif}
 .ld{stroke:var(--mute);stroke-width:1.2;fill:none}
 .pd{fill:var(--mute);font:600 12px system-ui,sans-serif}
+#prt{display:none}
+@media print{body>*:not(#prt){display:none!important}
+#prt{display:block;color:#000;background:#fff;font:11pt/1.4 Arial,Helvetica,sans-serif}
+#prt h1{font-size:18pt;margin:0 0 2px}#prt h2{font-size:14pt;margin:0 0 2px}#prt h3{font-size:11pt;margin:14px 0 4px}#prt p{margin:2px 0}
+#prt table{width:100%;border-collapse:collapse}#prt td{border:1px solid #444;padding:5px 8px;vertical-align:top}#prt td:first-child{width:38%;font-weight:700}}
 #ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:5}
 #ov.show{display:flex}
 #md{background:var(--card);width:100%;max-width:560px;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
@@ -65,6 +70,7 @@ input,select{font:inherit;padding:11px;border:1px solid var(--line);border-radiu
 <header><h1>Thruster Tracker</h1><select id="boatSel" aria-label="Boat" style="margin-bottom:10px"></select>
 <nav><button data-t="systems">Systems</button><button data-t="spares">Spares</button><button data-t="history">History</button></nav></header>
 <main><div id="msg"></div><div id="app">Loading…</div></main>
+<div id="prt"></div>
 <div id="ov"><div id="md"></div></div>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -163,7 +169,7 @@ function viewHistory(){
   h+=`<div class="card"><h2>Removed thrusters (${rem.length})</h2><div class="list">`;
   h+=rem.length?rem.filter(t=>!f||t.id.includes(f)).map(t=>`<div class="item"><div><span class="num">${esc(t.id)}</span><div class="mute">${dt(t.removedAt)} · ${esc(t.fromName||'')} slot ${esc(t.fromSlot||'')}<br>${esc(t.reason||'')}${t.note?' – '+esc(t.note):''}</div></div><button class="sec" data-back="${esc(t.id)}">Back to spares</button></div>`).join(''):'<div class="mute">Nothing removed yet.</div>';
   h+=`</div></div><div class="card"><h2>Swap log</h2><div class="list">`;
-  h+=sw.length?sw.map(s=>`<div class="item"><div><b>${esc(s.unitName)}</b> · slot ${esc(s.slot)}<div class="mute">${dt(s.date)}</div></div><div style="text-align:right">${s.oldNo?`<span class="num">${esc(s.oldNo)}</span> → `:'Installed '}<span class="num">${esc(s.newNo)}</span>${s.reason?`<div class="mute">${esc(s.reason)}</div>`:''}</div></div>`).join(''):'<div class="mute">No swaps logged.</div>';
+  h+=sw.length?sw.map(s=>`<div class="item"><div><b>${esc(s.unitName)}</b> · slot ${esc(s.slot)}<div class="mute">${dt(s.date)}</div></div><div style="text-align:right">${s.oldNo?`<span class="num">${esc(s.oldNo)}</span> → `:'Installed '}<span class="num">${esc(s.newNo)}</span>${s.reason?`<div class="mute">${esc(s.reason)}</div>`:''}${s.oldNo?`<button class='sec' data-rep='${esc(s.id)}' style='margin-top:6px;padding:6px 10px'>Report</button>`:''}</div></div>`).join(''):'<div class="mute">No swaps logged.</div>';
   return h+'</div></div>';
 }
 function wire(){
@@ -171,6 +177,7 @@ function wire(){
   const au=$('#addU');if(au)au.onclick=addUnitDlg;
   const ou=$('#oneU');if(ou)ou.onclick=()=>safe(()=>db.doc(P('units/'+units[0].id)).update({only:true}));
   document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editUnitDlg(b.dataset.edit));
+  document.querySelectorAll('[data-rep]').forEach(b=>b.onclick=()=>reportDlg(swaps.find(x=>x.id===b.dataset.rep)));
   document.querySelectorAll('.hs').forEach(g=>{g.onclick=()=>swapDlg(g.dataset.u,+g.dataset.s);g.onkeydown=e=>{if(e.key==='Enter')swapDlg(g.dataset.u,+g.dataset.s)}});
   const ni=$('#newNo');if(ni){ni.oninput=()=>ni.value=fmtNo(ni.value);ni.onkeydown=e=>{if(e.key==='Enter')addSpare()};$('#addNo').onclick=addSpare}
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('Remove spare '+b.dataset.del+'?'))safe(()=>db.doc(P('thrusters/'+b.dataset.del)).delete())});
@@ -189,6 +196,44 @@ function addUnitDlg(){
   $('#ok').onclick=async()=>{const type=$('#uType').value,name=$('#uName').value.trim();if(!name){toast('Give the system a name');return}if(!$('#uSer').value.trim()){toast('Enter the system number / serial number');return}if(units.length>=2){toast('Maximum of two systems per boat');return}
     $('#ok').disabled=true;
     if(await safe(async()=>{await db.collection(P('units')).add({name,serial:$('#uSer').value.trim(),type,slots:TYPES[type].n,order:Date.now()});if(units[0]&&units[0].only)await db.doc(P('units/'+units[0].id)).update({only:false})}))closeMd();else $('#ok').disabled=false};
+}
+const YN=['Yes / Ja','No / Nei'],RP_FOOT='All information is important. Fill in as much as possible. / All informasjon er viktig. Fyll ut så mye som mulig.';
+const GEN=['GENERAL INFORMATION / GENERELL INFORMASJON',[['date','Date / Dato','t'],['cust','Customer / Kunde','t'],['boat','Boat / Båt','t'],['contact','Contact person / Kontaktperson','t'],['phone','Phone / email / Telefon / e-post','t']]];
+const RP={
+FNC:{title:'FNC – THRUSTER FAILURE REPORT',sub:'Feilrapport for FNC-thrustersystem / Failure report for FNC thruster system',secs:[GEN,
+['PROBLEM REPORT / FEILRAPPORT',[['sys','FNC serial number / FNC-serienummer','t'],['th','Thruster serial number / Thrusterens serienummer','t'],['pos','Position on FNC / Posisjon på FNC','o',['T1','T2','T3','T4','T5','T6']],['prob','Problem description / Problembeskrivelse','a'],['fuse','Fuse blown? / Sikring defekt?','o',YN],['cable','Cable OK? / Er kabelen i orden?','o',YN],['other','Other problems / Andre problemer','a'],['act','Actions taken / Hva er gjort for å rette feilen?','a']]],
+['FNC-SPECIFIC INFORMATION / FNC-SPESIFIKK INFORMASJON',[['hours','FNC operating hours / Timetall på FNC','t'],['info','Additional information / Tilleggsinformasjon','a']]]]},
+Stealth:{title:'STEALTH – THRUSTER FAILURE REPORT',sub:'Feilrapport for Stealth-thrustersystem / Failure report for Stealth thruster system',secs:[GEN,
+['PROBLEM REPORT / FEILRAPPORT',[['sys','Stealth system number / Stealth-systemnummer','t'],['th','Thruster serial number / Thrusterens serienummer','t'],['pos','Position on Stealth/ROV / Posisjon på Stealth/ROV','o',['1','2','3','4','5','6','7']],['prob','Problem description / Problembeskrivelse','a'],['fuse','Fuses blown? / Sikringer gått?','o',YN],['cable','Cable OK? / Er kabelen i orden?','o',YN],['rel','Related problems or warning messages / Relaterte problemer eller varselmeldinger (also previous warnings / også tidligere varsler)','a'],['act','Actions taken / Tiltak forsøkt for å løse problemet','a'],['oil','Seal chamber oil checked how many operating hours ago? / Når ble oljen i tetningskammeret sist kontrollert?','o',['1 h','5 h','10 h','100 h','More / Mer','Never / Aldri']]]],
+['SYSTEM REPORT / SYSTEMRAPPORT',[['mode','Mode setting / Modusinnstilling','o',['Off / Av','Deck / Dekksmodus','Clean / Vask','ROV']],['gain','Gain settings / Gain-innstilling','o',['0%','25%','50%','75%','100%']],['depth','Depth when issue occurred / Dybde da feilen oppstod','o',['Surface / Overflate','0–10 m','10–100 m']],['angle','ROV angle, if known / ROV-vinkel, hvis kjent','o',['Horizontal / Horisontal','Vertical / Vertikal','Nose down / Nese ned','Nose up / Nese opp']],['wash','Washing / Spyling','o',['No / Nei','Side','Bottom / Bunn','Other / Annet']],['pump','Pump / Pumpe','o',['On / På','Off / Av','Unknown / Ukjent']],['oth','Other / Annet','a']]]]}};
+const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+function rpInit(sw){
+  const u=units.find(x=>x.id===sw.unitId)||{},type=RP[sw.unitType||u.type]?(sw.unitType||u.type):'FNC',serial=sw.unitSerial??u.serial??'';
+  const v={date:dt(sw.date),cust:'Abyss AS',boat:BOATS.find(n=>slug(n)===boat)||boat,contact:lsGet('rp_contact'),phone:lsGet('rp_phone'),
+    sys:type==='FNC'?[sw.unitName,serial].filter(Boolean).join(': '):serial,th:sw.oldNo||'',pos:(type==='FNC'?'T':'')+sw.slot,
+    prob:[sw.reason,sw.note].filter(Boolean).join(' – '),...(sw.report||{})};
+  return {sw,R:RP[type],v};
+}
+const rpText=({R,v})=>['THRUSTER SERVICE REPORT',R.title,R.sub].join('\n')+'\n'+R.secs.map(([h,fs])=>'\n'+h+'\n'+fs.map(([k,l,ty,o])=>l+': '+(ty==='o'?o.map(x=>(v[k]===x?'[x] ':'[ ] ')+x).join('   '):(v[k]||''))).join('\n')).join('\n')+'\n\n'+RP_FOOT;
+const rpHtml=({R,v})=>`<h1>THRUSTER SERVICE REPORT</h1><h2>${esc(R.title)}</h2><p>${esc(R.sub)}</p>`+R.secs.map(([h,fs])=>`<h3>${esc(h)}</h3><table>`+fs.map(([k,l,ty,o])=>`<tr><td>${esc(l)}</td><td>${ty==='o'?o.map(x=>(v[k]===x?'☒ ':'☐ ')+esc(x)).join('&nbsp;&nbsp;&nbsp; '):esc(v[k]||'').replace(/\n/g,'<br>')}</td></tr>`).join('')+`</table>`).join('')+`<p><b>${esc(RP_FOOT)}</b></p>`;
+function reportDlg(sw){
+  if(!sw)return;
+  const S=rpInit(sw),{R,v}=S;
+  let h=`<h3>${esc(R.title)}</h3><div class='mute'>Filled in from the swap. Check, complete and send. Everything can be edited.</div>`;
+  R.secs.forEach(([t,fs])=>{h+=`<div style='font-weight:700;margin:16px 0 0'>${esc(t)}</div>`;
+    fs.forEach(([k,l,ty,o])=>{h+=`<div class='mute' style='margin-top:8px'>${esc(l)}</div>`+(ty==='o'?`<div class='chips' data-k='${k}' style='margin:6px 0 0'>${o.map(x=>`<button class='chip${v[k]===x?' on':''}' data-v='${esc(x)}'>${esc(x)}</button>`).join('')}</div>`:ty==='a'?`<textarea data-k='${k}' rows='3'>${esc(v[k]||'')}</textarea>`:`<input data-k='${k}' value='${esc(v[k]||'')}' autocomplete='off'>`)})});
+  h+=`<div class='mute' style='margin-top:16px'>Send to (email)</div><input id='rpTo' type='email' value='${esc(lsGet('rp_to'))}'><div class='row' style='margin-top:14px;flex-wrap:wrap'><button class='pri' id='rpPdf'>Print / Save as PDF</button><button class='sec' id='rpCopy'>Copy text</button><button class='sec' id='rpMail'>Email</button><button class='sec' id='x'>Close</button></div>`;
+  openMd(h);
+  document.querySelectorAll('#md .chips[data-k] .chip').forEach(c=>c.onclick=()=>{const p=c.parentNode,k=p.dataset.k;v[k]=v[k]===c.dataset.v?'':c.dataset.v;p.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x.dataset.v===v[k]))});
+  const grab=async()=>{
+    document.querySelectorAll('#md input[data-k],#md textarea[data-k]').forEach(e=>v[e.dataset.k]=e.value.trim());
+    try{localStorage.setItem('rp_contact',v.contact||'');localStorage.setItem('rp_phone',v.phone||'');localStorage.setItem('rp_to',$('#rpTo').value.trim())}catch(e){}
+    if(sw.id)try{await db.doc(P('swaps/'+sw.id)).update({report:v})}catch(e){}
+  };
+  $('#rpPdf').onclick=async()=>{await grab();$('#prt').innerHTML=rpHtml(S);window.print()};
+  $('#rpCopy').onclick=async()=>{await grab();const b=$('#rpCopy');try{await navigator.clipboard.writeText(rpText(S));b.textContent='Copied \u2713'}catch(e){b.textContent='Copy failed'}setTimeout(()=>b.textContent='Copy text',2000)};
+  $('#rpMail').onclick=async()=>{await grab();location.href='mailto:'+encodeURIComponent($('#rpTo').value.trim()).replace('%40','@')+'?subject='+encodeURIComponent(R.title+' \u2013 '+v.boat+(v.th?' \u2013 '+v.th:''))+'&body='+encodeURIComponent(rpText(S))};
+  $('#x').onclick=closeMd;
 }
 function editUnitDlg(id){
   const u=units.find(x=>x.id===id);if(!u)return;
@@ -215,12 +260,14 @@ function swapDlg(uid,slot){
   $('#x').onclick=closeMd;
   $('#ok').onclick=async()=>{
     $('#ok').disabled=true;const now=new Date().toISOString(),note=old?$('#note').value.trim():'';
+    let rec=null;
     const done=await safe(async()=>{
       await db.doc(P('thrusters/'+pick)).update({status:'installed',unit:uid,slot,installedAt:now});
       if(old)await db.doc(P('thrusters/'+old.id)).update({status:'removed',unit:null,slot:null,removedAt:now,fromName:u.name,fromSlot:slot,reason,note});
-      await db.collection(P('swaps')).add({date:now,unitId:uid,unitName:u.name,slot,oldNo:old?old.id:null,newNo:pick,reason:old?reason:null,note});
+      rec={date:now,unitId:uid,unitName:u.name,unitType:u.type,unitSerial:u.serial||'',slot,oldNo:old?old.id:null,newNo:pick,reason:old?reason:null,note};
+      rec.id=(await db.collection(P('swaps')).add(rec)).id;
     });
-    if(done)closeMd();else $('#ok').disabled=false;
+    if(done){closeMd();if(rec&&rec.oldNo)reportDlg(rec)}else $('#ok').disabled=false;
   };
 }
 let ov=null,ovQ='',ovT='',ovTok=0;
@@ -279,7 +326,7 @@ function makeDb(sb){
     delete:async()=>chk(await sb.from(T).delete().eq('collection',c).eq('id',id))}};
   const collection=c=>{
     const get=async()=>{const r=await sb.from(T).select('id,data').eq('collection',c);chk(r);return{docs:r.data.map(row)}};
-    return{get,add:async d=>chk(await sb.from(T).insert({collection:c,id:crypto.randomUUID(),data:d})),
+    return{get,add:async d=>{const id=crypto.randomUUID();chk(await sb.from(T).insert({collection:c,id,data:d}));return{id}},
       onSnapshot(cb,eb){const run=()=>get().then(cb,eb||console.error);run();
         const ch=sb.channel('c'+Math.random().toString(36).slice(2)).on('postgres_changes',{event:'*',schema:'public',table:T,filter:'collection=eq.'+c},run).subscribe();
         return()=>sb.removeChannel(ch)}};
