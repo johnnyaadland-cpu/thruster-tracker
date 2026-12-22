@@ -68,6 +68,10 @@ Appen er en statisk nettside (`index.html`) publisert med **GitHub Pages**. **Su
       <b>History</b><br>
       <img src="screenshots/History.png" width="100%">
     </td>
+    <td align="center">
+      <b>Delivery and control system</b><br>
+      <img src="screenshots/Delivery-and-control-system.png" width="100%">
+    </td>
   </tr>
 </table>
 
