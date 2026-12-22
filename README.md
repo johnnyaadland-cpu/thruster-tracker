@@ -50,11 +50,11 @@ Appen er en statisk nettside (`index.html`) publisert med **GitHub Pages**. **Su
 
 <table>
   <tr>
-    <td align="center" width="35%">
+    <td align="center" width="40%">
       <b>Mobile</b><br>
       <img src="screenshots/Mobil_Systems.png" width="100%">
     </td>
-    <td align="center" width="65%">
+    <td align="center" width="60%">
       <b>Desktop</b><br>
       <img src="screenshots/PC_Systems.png" width="100%">
     </td>
