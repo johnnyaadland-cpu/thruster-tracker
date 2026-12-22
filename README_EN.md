@@ -5,6 +5,8 @@
 
 A web app for keeping track of which thruster is fitted where on the cleaning systems (FNC, Stealth and Manta) onboard a fleet of net-cleaning boats. Crews register spares, log swaps and send failure reports from their phone or tablet. The office and technical department can see every boat and write service notes on thrusters they receive for repair.
 
+![Design](screenshots/Design-1.png)
+
 The app is a static site (`index.html`) hosted on **GitHub Pages**. Data, sign-in and access control run on **Supabase**.
 
 ## Features
