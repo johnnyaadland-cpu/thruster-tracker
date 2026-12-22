@@ -46,6 +46,31 @@ Appen er en statisk nettside (`index.html`) publisert med **GitHub Pages**. **Su
 - Kontorbrukere kan registrere utført arbeid og velge status: *Received* (mottatt), *Under repair* (under reparasjon), *Repaired – ready for use* (reparert og klar til bruk) eller *Not repairable / scrapped* (kan ikke repareres / kassert). Dato og forfatter lagres for hvert notat.
 - Når en båt registrerer en thruster som reserve, eller bruker **Back to spares**, åpnes eventuell servicehistorikk automatisk. Alle reservethrustere har også en **History**-knapp.
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center" width="35%">
+      <b>Mobile</b><br>
+      <img src="screenshots/Mobil_Systems.png" width="100%">
+    </td>
+    <td align="center" width="65%">
+      <b>Desktop</b><br>
+      <img src="screenshots/PC_Systems.png" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <b>Spares</b><br>
+      <img src="screenshots/Spares.png" width="100%">
+    </td>
+    <td align="center">
+      <b>History</b><br>
+      <img src="screenshots/History.png" width="100%">
+    </td>
+  </tr>
+</table>
+
 ## Tilgangsroller
 
 Alle brukere må logge inn med en konto som er opprettet i Supabase. Åpen brukerregistrering er deaktivert.
