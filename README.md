@@ -6,6 +6,8 @@ Thruster Tracker er en webapp som holder oversikt over hvilke thrustere som er m
 
 ![Design](screenshots/Design-1.png)
 
+**Link** [Thruster tracker](https://johnnyaadland-cpu.github.io/thruster-tracker/index.html)
+
 Appen er en statisk nettside (`index.html`) publisert med **GitHub Pages**. **Supabase** håndterer data, innlogging og tilgangskontroll.
 
 ## Funksjoner
