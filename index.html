@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
 <meta charset="utf-8">
 <title>Thruster Tracker</title>
 <meta name="claude:search" content="Thruster tracker for cleaning systems on a fish farm net-cleaning boat. Shows which thruster number (XX-XX) sits in each slot of each system (FNC, Stealth, Manta), keeps a spares list, and logs every swap with date, system, slot and fault reason. Pick a boat from the fleet list to see its thrusters; shared between the boat crews and the office. An all-boats overview shows fitted, empty, spare and removed thrusters per boat and finds a thruster number anywhere in the fleet.">
@@ -64,12 +64,71 @@ input,select,textarea{font:inherit;padding:11px;border:1px solid var(--line);bor
 #md h3{margin:0 0 4px;font-size:18px}
 #md label{display:block;font-weight:600;margin-top:8px}
 #msg{background:var(--warn);color:#fff;padding:10px 14px;border-radius:10px;margin:10px 0;display:none}
+
+/* Responsive Marine Industrial refresh */
+:root{--bg:#eef4f7;--card:#fff;--ink:#172b3a;--mute:#617887;--line:#c9dbe5;--acc:#087eae;--accink:#fff;--empty:#f0f5f7;--ok:#16844b;--warn:#b85d23;--sidebar:#e5f0f5}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#071925;--card:#102738;--ink:#eef7fc;--mute:#9bb7c8;--line:#2b5267;--acc:#22b7e6;--accink:#062333;--empty:#142e40;--ok:#69e49a;--warn:#ffa54d;--sidebar:#071f30}}
+:root[data-theme="dark"]{--bg:#071925;--card:#102738;--ink:#eef7fc;--mute:#9bb7c8;--line:#2b5267;--acc:#22b7e6;--accink:#062333;--empty:#142e40;--ok:#69e49a;--warn:#ffa54d;--sidebar:#071f30}
+body{min-height:100vh;background:var(--bg)}
+header{max-width:none;padding:18px 16px 0}
+h1{font-size:clamp(21px,2vw,26px);letter-spacing:-.5px}
+header h1:before{content:'⚓';color:var(--acc);font-size:24px;margin-right:10px}
+nav button,.card,.slot,.sec,.pri{transition:background-color .15s,border-color .15s}
+nav button{cursor:pointer}button{cursor:pointer}button:focus-visible,.hs:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+main{max-width:none;padding:16px 16px 48px}
+.card{border-radius:16px;box-shadow:0 3px 18px rgba(0,0,0,.045)}
+.systems-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.system-card{margin:0;min-width:0;padding:12px}
+.system-card summary{list-style:none;display:flex;align-items:center;gap:10px;padding-right:66px;cursor:pointer;min-height:48px}
+.system-card summary::-webkit-details-marker{display:none}
+.system-card summary:before{content:'✺';font-size:26px;color:var(--acc);line-height:1}
+.system-card summary:after{content:'⌄';position:absolute;right:14px;top:17px;font-size:20px;color:var(--mute)}
+.system-card[open] summary:after{content:'⌃'}
+.system-card{position:relative}
+.system-card .system-title{min-width:0}
+.system-card .system-title h2{margin:0 0 2px}
+.system-card .system-title .sub{margin:0;font-size:12px}
+.system-card .edit-system{position:absolute;right:43px;top:15px;padding:6px 9px;font-size:13px}
+.system-content{padding-top:10px}
+.system-content svg{margin:0!important;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--card) 80%,var(--bg))}
+.system-card .grid{display:none}
+.system-card .slot{min-width:0;padding:7px 2px}
+.system-card .slot small{font-size:11px}
+.system-card .slot b{font-size:13px}
+.system-card .slot.empty b{font-size:12px}
+#ov{background:rgba(0,12,20,.7)}
+#md{border:1px solid var(--line);box-shadow:0 -15px 55px #0005}
+@media(min-width:700px){header,main{max-width:900px;margin:auto}.system-card .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:10px}.system-card .slot{background:var(--empty)}}
+@media(min-width:1100px){
+ body{display:grid;grid-template-columns:228px minmax(0,1fr);grid-template-rows:minmax(100vh,auto)}
+ header{grid-column:1;grid-row:1;position:sticky;top:0;align-self:start;height:100vh;width:228px;max-width:none;margin:0;padding:28px 15px;background:var(--sidebar);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:18px}
+ header h1{font-size:20px;line-height:1.2;margin:0 0 8px}
+ header #boatSel{order:2;margin-top:auto;margin-bottom:0!important;font-size:14px}
+ header nav{order:1;flex-direction:column;gap:8px}
+ header nav button{flex:none;text-align:left;padding:13px 16px}
+ header nav button[data-t="systems"]:before{content:'⚙  '}
+ header nav button[data-t="spares"]:before{content:'▣  '}
+ header nav button[data-t="history"]:before{content:'◷  '}
+ header>button.sec{order:3;margin-bottom:0!important;text-align:left}
+ main{grid-column:2;grid-row:1;width:100%;max-width:1750px;padding:28px clamp(18px,2.4vw,42px)}
+ .desktop-heading{display:block!important;font-size:25px;font-weight:750;margin:0 0 22px}
+ .systems-layout{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+ .system-card{padding:14px}
+ .system-card summary{cursor:default}
+ .system-card summary:after{display:none}
+ .system-card .edit-system{right:14px}
+ .system-card .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:10px}
+ .system-card .slot{padding:8px 1px}
+ #ov{align-items:center}#md{border-radius:18px;max-height:88vh}
+}
+@media(max-width:380px){header,main{padding-left:10px;padding-right:10px}nav button{font-size:13px}.system-card{padding:9px}}
+@media print{body{display:block}header,main{display:none!important}}
 </style>
 </head>
 <body>
 <header><h1>Thruster Tracker</h1><select id="boatSel" aria-label="Boat" style="margin-bottom:10px"></select>
 <nav><button data-t="systems">Systems</button><button data-t="spares">Spares</button><button data-t="history">History</button></nav></header>
-<main><div id="msg"></div><div id="app">Loading…</div></main>
+<main><div class="desktop-heading" id="pageTitle" style="display:none"></div><div id="msg"></div><div id="app">Loading…</div></main>
 <div id="prt"></div>
 <div id="ov"><div id="md"></div></div>
 <script src="config.js"></script>
@@ -95,15 +154,17 @@ function closeMd(){$('#ov').classList.remove('show')}
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeMd()});
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render()});
 
-function render(){
+  const expandedSystems=new Set();let expandedBoat='';
+  function render(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   const a=$('#app');
   if(!(got.u&&got.t&&got.s)){return}
   if(tab==='systems')a.innerHTML=viewSystems();
   else if(tab==='spares')a.innerHTML=viewSpares();
   else a.innerHTML=viewHistory();
-  wire();
-}
+    wire();
+    syncSystemCards();
+  }
 const fan=(x,y)=>`<circle class='th' cx='${x}' cy='${y}' r='50'/><circle class='th' cx='${x}' cy='${y}' r='42'/><circle class='th' cx='${x}' cy='${y}' r='8'/><path class='th' d='M${x} ${y-8}v-34M${x+7} ${y+4}l29 17M${x-7} ${y+4}l-29 17'/>`;
 const cone=x=>`<rect class='th' x='${x-25}' y='333' width='50' height='72' rx='6'/><path class='th' d='M${x-30} 405h60l20 61H${x-50}z'/>`;
 const FNC_SYM={6:fan(480,160),5:`<ellipse class='th' cx='405' cy='342' rx='22' ry='40'/><ellipse class='th' cx='405' cy='342' rx='8' ry='14'/><rect class='th' x='425' y='326' width='108' height='40' rx='6'/>`,2:cone(190),4:fan(280,405),3:fan(680,405),1:cone(768)};
@@ -141,19 +202,20 @@ function stealthSvg(u){
   }
   return `<svg viewBox='0 0 960 600' style='width:100%;height:auto;display:block;margin:0 0 12px' role='img' aria-label='Stealth thruster layout'>${STL_BASE}${g}</svg>`;
 }
-function viewSystems(){
-  let h='';
-  if(!units.length)h+='<div class="card"><h2>No systems yet</h2><div class="sub">Add each cleaner you have onboard, e.g. FNC 1 and FNC 2.</div></div>';
-  for(const u of units){
-    h+=`<div class='card'><div class='row' style='justify-content:space-between'><h2>${esc(u.name)}</h2><button class='sec' data-edit='${esc(u.id)}'>Edit</button></div><div class='sub'>S/N ${u.serial?esc(u.serial):`<span style='color:var(--warn)'>missing</span>`} · ${esc(TYPES[u.type]?.label||u.type)} · ${u.slots} thrusters</div>${u.type==='FNC'?fncSvg(u):u.type==='Stealth'?stealthSvg(u):''}<div class='grid'>`;
-    for(let s=1;s<=u.slots;s++){const t=inSlot(u.id,s);
-      h+=`<button class="slot ${t?'':'empty'}" data-u="${esc(u.id)}" data-s="${s}"><small>Slot ${s}</small><b>${t?esc(t.id):'Empty'}</b></button>`}
-    h+='</div></div>';
+  function viewSystems(){
+    let h='<div class="systems-layout">';
+    if(!units.length)h+='<div class="card"><h2>No systems yet</h2><div class="sub">Add each cleaner you have onboard.</div></div>';
+    for(const [i,u] of units.entries()){
+      h+=`<details class="card system-card" data-system="${esc(u.id)}" ${i===0?'open':''}><summary><div class="system-title"><h2>${esc(u.name)}</h2><div class="sub">S/N ${u.serial?esc(u.serial):'<span style="color:var(--warn)">missing</span>'} · ${esc(TYPES[u.type]?.label||u.type)} · ${u.slots} thrusters</div></div></summary><button class="sec edit-system" data-edit="${esc(u.id)}">Edit</button><div class="system-content">${u.type==='FNC'?fncSvg(u):u.type==='Stealth'?stealthSvg(u):''}<div class="grid">`;
+      for(let s=1;s<=u.slots;s++){const t=inSlot(u.id,s);
+        h+=`<button class="slot ${t?'':'empty'}" data-u="${esc(u.id)}" data-s="${s}"><small>Slot ${s}</small><b>${t?esc(t.id):'Empty'}</b></button>`}
+      h+='</div></div></details>';
+    }
+    h+='</div>';
+    if(units.length>=2)return h+`<div class='mute' style='margin-top:14px'>Maximum of two systems per boat.</div>`;
+    if(units.length===1&&units[0].only)return h+`<div class='mute' style='margin:14px 0 8px'>This boat has one system.</div><button class='sec' id='addU'>Add a second system</button>`;
+    return h+`<div class='row' style='margin-top:14px'><button class='sec' id='addU'>+ Add ${units.length?'second ':''}system</button>${units.length===1?`<button class='sec' id='oneU'>Only one system</button>`:''}</div>`;
   }
-  if(units.length>=2)return h+`<div class='mute'>Maximum of two systems per boat.</div>`;
-  if(units.length===1&&units[0].only)return h+`<div class='mute' style='margin-bottom:8px'>This boat has one system.</div><button class='sec' id='addU'>Add a second system</button>`;
-  return h+`<div class='row'><button class='sec' id='addU'>+ Add ${units.length?'second ':''}system</button>${units.length===1?`<button class='sec' id='oneU'>Only one system</button>`:''}</div>`;
-}
 function viewSpares(){
   const sp=spares();
   let h=`<div class="card"><h2>Add spare</h2><div class="sub">New thruster number, format XX-XX</div><div class="row"><input id="newNo" inputmode="numeric" placeholder="00-00" maxlength="5" autocomplete="off"><button class="pri" id="addNo">Add</button></div></div>`;
@@ -172,7 +234,16 @@ function viewHistory(){
   h+=sw.length?sw.map(s=>`<div class="item"><div><b>${esc(s.unitName)}</b> · slot ${esc(s.slot)}<div class="mute">${dt(s.date)}</div></div><div style="text-align:right">${s.oldNo?`<span class="num">${esc(s.oldNo)}</span> → `:'Installed '}<span class="num">${esc(s.newNo)}</span>${s.reason?`<div class="mute">${esc(s.reason)}</div>`:''}${s.oldNo?`<button class='sec' data-rep='${esc(s.id)}' style='margin-top:6px;padding:6px 10px'>Report</button>`:''}</div></div>`).join(''):'<div class="mute">No swaps logged.</div>';
   return h+'</div></div>';
 }
-function wire(){
+  function syncSystemCards(){
+    const desktop=matchMedia('(min-width:1100px)').matches;
+    document.querySelectorAll('.system-card').forEach((d,i)=>{
+      d.open=desktop||(expandedSystems.size?expandedSystems.has(d.dataset.system):i===0);
+      d.querySelector('summary').addEventListener('click',e=>{if(matchMedia('(min-width:1100px)').matches)e.preventDefault()});
+      d.addEventListener('toggle',()=>{if(desktop)return;if(d.open)expandedSystems.add(d.dataset.system);else expandedSystems.delete(d.dataset.system)});
+    });
+  }
+  addEventListener('resize',()=>{if(tab==='systems')syncSystemCards()});
+  function wire(){
   document.querySelectorAll('.slot').forEach(b=>b.onclick=()=>swapDlg(b.dataset.u,+b.dataset.s));
   const au=$('#addU');if(au)au.onclick=addUnitDlg;
   const ou=$('#oneU');if(ou)ou.onclick=()=>safe(()=>db.doc(P('units/'+units[0].id)).update({only:true}));
@@ -373,7 +444,8 @@ function loginUi(sb){
 let unsubs=[],timer=null;
 function pickBoat(id){
   unsubs.forEach(f=>f());unsubs=[];clearTimeout(timer);
-  boat=id;got={u:0,t:0,s:0};units=[];th=[];swaps=[];q='';ovTok++;
+    if(boat!==id)expandedSystems.clear();
+    boat=id;got={u:0,t:0,s:0};units=[];th=[];swaps=[];q='';ovTok++;
   document.querySelector('nav').style.display=id==='__all'?'none':'';
   try{localStorage.setItem('boat',id)}catch(e){}
   if(id==='__all'){loadOverview();return}
