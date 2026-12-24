@@ -4,8 +4,6 @@
 
 Thruster Tracker er en webapp som holder oversikt over hvilke thrustere som er montert i de ulike posisjonene på vaskesystemene **FNC, Stealth og Manta** om bord på en flåte med notvaskefartøy. Mannskapet kan registrere reservethrustere, loggføre bytter og fylle ut feilrapporter på mobil eller nettbrett. Kontor og teknisk avdeling kan se informasjon fra alle båtene og registrere servicenotater på thrustere som kommer inn til reparasjon.
 
-![Design](screenshots/Design-1.png)
-
 **Link** [Thruster tracker](https://johnnyaadland-cpu.github.io/thruster-tracker/index.html)
 
 Appen er en statisk nettside (`index.html`) publisert med **GitHub Pages**. **Supabase** håndterer data, innlogging og tilgangskontroll.
